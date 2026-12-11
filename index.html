@@ -115,7 +115,7 @@
     font: inherit; font-size: 12.5px; line-height: 1.45; text-align: left; color: var(--ink);
     background: #fff; border: 2px solid transparent; padding: 8px 8px 9px; cursor: pointer;
   }
-  .cell:hover { background: #f6f8fe; }
+  @media (hover: hover) { .cell:hover { background: #f6f8fe; } }
   .cell:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
   .cell .org { display: block; margin-top: 3px; color: var(--muted); font-size: 11.5px; }
   .cell .tname { display: none; font-weight: 700; }
@@ -128,13 +128,22 @@
 
   /* 좁은 화면용 목록 */
   .mlist { display: none; margin-top: 14px; }
-  .mlist details { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; background: #fff; }
-  .mlist summary { cursor: pointer; padding: 11px 14px; font-weight: 700; }
-  .mlist summary .cnt { margin-left: 8px; color: var(--pick); font-size: 13px; }
-  .mlist .adef { margin: 0; padding: 0 14px 8px; color: var(--muted); font-size: 13px; }
-  .mlist .cell { min-height: 0; border-top: 1px solid var(--line); font-size: 13.5px; padding: 10px 14px; }
-  .mlist .cell.sel { border: 2px solid var(--pick); }
+  /* 접지 않고 8개 제조활동을 모두 펼쳐 둔다. 제목 줄은 스크롤해도 위에 붙어 있다. */
+  .mlist .agroup { margin-bottom: 18px; }
+  .mlist .ahead {
+    position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 12px; border-radius: 8px; background: var(--navy); color: #fff; font-weight: 700; font-size: 15px;
+  }
+  .mlist .ahead .no { opacity: .7; font-weight: 400; font-size: 12.5px; margin-left: 6px; }
+  .mlist .ahead .cnt { flex: none; padding: 0 9px; border-radius: 999px; background: var(--pick); font-size: 12.5px; }
+  .mlist .ahead .cnt:empty { display: none; }
+  .mlist .adef { margin: 6px 2px 2px; color: var(--muted); font-size: 13px; line-height: 1.45; }
+  .mlist .cell { min-height: 56px; margin-top: 6px; border: 1.5px solid var(--line-2); border-radius: 10px; font-size: 13.5px; padding: 9px 12px; }
+  .mlist .cell.sel { border-color: var(--pick); }
   .mlist .cell .tname { display: block; }
+  .mlist .cell .org { display: inline; margin: 0 0 0 4px; }
+  .mlist .cell .rank { display: block; margin: 3px 0 2px 10px; min-width: 26px; height: 26px; line-height: 22px; background: #fff; border: 2px solid var(--line-2); }
+  .mlist .cell.sel .rank { background: var(--pick); border-color: var(--pick); }
 
   /* 선택 목록 */
   .picks { list-style: none; margin: 10px 0 0; padding: 0; }
@@ -189,6 +198,15 @@
     .grid3, .grid2, .figs { grid-template-columns: 1fr; }
     .matrix-box { display: none; }
     .mlist { display: block; }
+    .ref-acts { display: none; }
+    .ref-types table.def, .ref-types table.def tbody, .ref-types table.def tr, .ref-types table.def td { display: block; border: 0; }
+    .ref-types table.def tr:first-child { display: none; }
+    .ref-types table.def tr { padding: 8px 10px; border-top: 1px solid var(--line); }
+    .ref-types table.def tr:nth-child(2) { border-top: 0; }
+    .ref-types table.def td { padding: 0; }
+    .ref-types table.def td:nth-child(3) { color: var(--muted); font-size: 13px; }
+    .ref-types table.def td:nth-child(3)::before { content: '예: '; }
+    details.ref .in { padding: 0 8px 8px; }
     .picks li { grid-template-columns: auto 1fr auto; }
     .picks li .memo-in { grid-column: 1 / -1; }
     .crit { grid-template-columns: 1fr; gap: 8px; padding: 12px 0; }
@@ -279,11 +297,11 @@
     <p>제조활동과 AI 유형을 참고하여, K-푸드 업종에서 AI 도입이 <b>우선적으로 필요하다고 생각하는 칸을 <span class="minp">3</span>개 이상</b>(최대 <span class="maxp">5</span>개) 골라 주십시오.</p>
     <p class="note">칸을 누르는 순서대로 (1), (2), (3) … 우선순위가 매겨집니다. 다시 누르면 선택이 풀리고, 아래 목록에서 순서를 바꿀 수 있습니다. 각 칸의 글은 해당 조합의 적용 사례(기업·기관)입니다.</p>
 
-    <details class="ref">
+    <details class="ref ref-acts" open>
       <summary>제조활동 8가지 정의</summary>
       <div class="in"><table class="def" id="defActs"></table></div>
     </details>
-    <details class="ref">
+    <details class="ref ref-types" open>
       <summary>AI 유형 5가지 정의와 예시</summary>
       <div class="in"><table class="def" id="defTypes"></table></div>
     </details>
@@ -757,8 +775,11 @@ window.RESULT_IMAGES = [
 
     var list = $('mlist');
     ACTS.forEach(function (ac, ai) {
-      var d = h('details', { 'data-act': ai }, [
-        h('summary', null, [ac.n, h('span', { class: 'cnt' })]),
+      var d = h('div', { class: 'agroup', 'data-act': ai }, [
+        h('div', { class: 'ahead' }, [
+          h('span', null, [ac.n, h('span', { class: 'no', text: (ai + 1) + '/' + ACTS.length })]),
+          h('span', { class: 'cnt' })
+        ]),
         h('p', { class: 'adef', text: ac.d })
       ]);
       TYPES.forEach(function (_, ti) { d.appendChild(cellButton(ti, ai)); });
@@ -803,7 +824,7 @@ window.RESULT_IMAGES = [
       b.setAttribute('aria-pressed', at >= 0 ? 'true' : 'false');
       b.querySelector('.rank').textContent = at >= 0 ? '(' + (at + 1) + ')' : '';
     });
-    document.querySelectorAll('#mlist details').forEach(function (d) {
+    document.querySelectorAll('#mlist .agroup').forEach(function (d) {
       var ai = d.getAttribute('data-act');
       var n = S.picks.filter(function (k) { return String(parts(k).a) === ai; }).length;
       d.querySelector('.cnt').textContent = n ? '선택 ' + n : '';
